@@ -1,0 +1,1 @@
+window.API = 'PASTE_YOUR_EXEC_LINK_HERE';
