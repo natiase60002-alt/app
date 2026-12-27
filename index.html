@@ -1,157 +1,87 @@
 <!doctype html>
-<html>
+<html lang="am">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fana Stationery</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-body{margin:0;padding:16px;font:16px/1.45 sans-serif;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111)}
-h2{margin:0 0 12px;font-size:20px}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
-button,select,textarea{font:inherit;width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #8886;padding:10px;background:var(--tg-theme-secondary-bg-color,#f2f2f2);color:inherit}
-button.main,.tabs button.on{background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff);border:0}
-textarea{min-height:72px}
-label{display:block;margin:12px 0 4px;font-weight:bold}
-.gap{margin-top:12px}
-pre{white-space:pre-wrap;word-wrap:break-word;font:inherit;background:var(--tg-theme-secondary-bg-color,#f2f2f2);border-radius:10px;padding:12px}
-.hide{display:none}
-</style>
+<script>
+// the Telegram "App" button opens this address with ?api= : send it to the Mini App
+if (location.search.indexOf('api=') !== -1) location.replace('app.html' + location.search + location.hash);
+</script>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h2><img src="logo.svg" alt="" style="width:32px;height:32px;vertical-align:middle"> Fana Stationery</h2>
-<div id="msg">⏳ Loading… / እየጫነ ነው…</div>
-<div id="app" class="hide">
-  <div class="tabs">
-    <button id="tabAdd"></button>
-    <button id="tabReport"></button>
-  </div>
-  <label id="dateLabel"></label>
-  <select id="date"></select>
+<div id="splash"><img src="logo.svg" alt=""><b>Fana Stationery</b></div>
+<div class="blob one"></div><div class="blob two"></div>
+<main>
+  <header>
+    <img src="logo.svg" alt="logo">
+    <h1>Fana Stationery<small id="who"></small></h1>
+    <button id="langBtn"></button>
+    <button id="themeBtn" aria-label="theme">🌓</button>
+    <button id="loginBtn" class="go"></button>
+  </header>
+  <nav class="chips hide" id="tabs"></nav>
+  <div id="msg"></div>
 
-  <div id="add">
-    <label id="l_sale"></label><textarea id="sale" placeholder="pen 2 60"></textarea>
-    <label id="l_service"></label><textarea id="service" placeholder="Copy 5 25"></textarea>
-    <label id="l_fayda"></label><textarea id="fayda" placeholder="Nati 2"></textarea>
-    <label id="l_expense"></label><textarea id="expense" placeholder="Transport 100"></textarea>
-    <button id="check" class="main gap"></button>
-  </div>
+  <section id="v_home">
+    <div class="hero"><h2 id="heroTitle"></h2><p id="heroText"></p></div>
+    <div class="posts" id="posts"></div>
+  </section>
 
-  <div id="preview" class="hide">
-    <pre id="previewText"></pre>
-    <button id="save" class="main"></button>
-    <button id="backBtn" class="gap"></button>
-  </div>
+  <section id="v_login" class="hide">
+    <div class="card" id="login">
+      <img src="logo.svg" alt="">
+      <input id="user" autocapitalize="none" autocomplete="username">
+      <input id="pass" type="password" autocomplete="current-password" style="margin-top:10px">
+      <button id="enter" class="go wide"></button>
+    </div>
+  </section>
 
-  <div id="report" class="hide"><pre id="reportText"></pre></div>
-</div>
+  <section id="v_dash" class="hide">
+    <div class="chips" id="periods"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2 data-t="chart"></h2>
+      <div class="legend"><span><i style="background:var(--in)"></i><span data-t="income"></span></span><span><i style="background:var(--out)"></i><span data-t="expense"></span></span></div>
+      <svg class="chart" id="chart" viewBox="0 0 600 190" preserveAspectRatio="none"></svg>
+      <div id="tip"></div>
+    </div>
+    <div class="card"><h2 data-t="top"></h2><div id="top"></div></div>
+    <div class="card"><h2 data-t="money"></h2><div id="money"></div></div>
+    <div class="card"><h2 data-t="records"></h2><input id="search"><div id="records"></div></div>
+  </section>
 
-<script>
-var tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+  <section id="v_add" class="hide">
+    <div class="card" id="form">
+      <label data-t="date"></label><select id="date"></select>
+      <label data-t="sale"></label><textarea id="sale" placeholder="pen 2 60"></textarea>
+      <label data-t="service"></label><textarea id="service" placeholder="Copy 5 25"></textarea>
+      <label data-t="fayda"></label><textarea id="fayda_in" placeholder="Nati 2"></textarea>
+      <label data-t="expenses"></label><textarea id="expense_in" placeholder="Transport 100"></textarea>
+      <button id="check" class="go wide" data-t="next"></button>
+    </div>
+    <div class="card hide" id="preview">
+      <pre id="previewText"></pre>
+      <button id="save" class="go wide" data-t="save"></button>
+      <button id="change" class="wide" data-t="change"></button>
+    </div>
+  </section>
 
-var API = new URLSearchParams(location.search).get('api') || '';
-var TEXT = {
-  en: { add: '➕ Add', report: '📊 Report', date: 'Date', sale: '🛒 Sales (name quantity total)',
-    service: '🖨️ Services (name quantity total)', fayda: '🪪 Fayda (name quantity)',
-    expense: '💸 Expenses (description amount)', check: 'Next ➡️', save: '✅ Save', back: '⬅️ Change', wait: '⏳ Please wait…' },
-  am: { add: '➕ ጨምር', report: '📊 ሪፖርት', date: 'ቀን', sale: '🛒 ሽያጭ (ስም ብዛት ጠቅላላ-ዋጋ)',
-    service: '🖨️ አገልግሎት (ስም ብዛት ጠቅላላ-ዋጋ)', fayda: '🪪 ፋይዳ (ስም ብዛት)',
-    expense: '💸 ወጪ (ዝርዝር መጠን)', check: 'ቀጣይ ➡️', save: '✅ መዝግብ', back: '⬅️ ቀይር', wait: '⏳ ይጠብቁ…' }
-};
-var T = TEXT.en, KINDS = ['sale', 'service', 'fayda', 'expense'], requestId = '';
-
-function $(id) { return document.getElementById(id); }
-function show(id, on) { $(id).classList.toggle('hide', !on); }
-function say(text) { $('msg').textContent = text; show('msg', !!text); }
-
-function call(body) {
-  body.initData = tg.initData;
-  return fetch(API + '?app=1', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
-    .then(function (r) { if (r.error) throw new Error(r.error); return r; });
-}
-
-function fail(e) {
-  say('⚠️ ' + (e.message === 'Failed to fetch' ? 'No connection. ኢንተርኔት የለም።' : e.message));
-}
-
-function entry(action) {
-  var body = { action: action, date: $('date').value, rid: requestId };
-  KINDS.forEach(function (k) { body[k] = $(k).value; });
-  return body;
-}
-
-function tab(name) {
-  $('tabAdd').classList.toggle('on', name === 'add');
-  $('tabReport').classList.toggle('on', name === 'report');
-  show('add', name === 'add');
-  show('report', name === 'report');
-  show('preview', false);
-  say('');
-  if (name === 'report') loadReport();
-}
-
-function loadReport() {
-  $('reportText').textContent = T.wait;
-  var date = $('date').value;
-  call({ action: 'report', date: date }).then(function (r) {
-    if (date === $('date').value) $('reportText').innerHTML = r.html;
-  }).catch(function (e) { $('reportText').textContent = ''; fail(e); });
-}
-
-$('tabAdd').onclick = function () { tab('add'); };
-$('tabReport').onclick = function () { tab('report'); };
-$('date').onchange = function () {
-  if (!$('report').classList.contains('hide')) loadReport();
-  if (!$('preview').classList.contains('hide')) tab('add');
-};
-$('backBtn').onclick = function () { tab('add'); };
-
-$('check').onclick = function () {
-  say(T.wait);
-  $('check').disabled = true;
-  call(entry('check')).then(function (r) {
-    requestId = String(Date.now()) + Math.random();
-    say('');
-    $('previewText').textContent = r.preview;
-    show('add', false);
-    show('preview', true);
-    scrollTo(0, 0);
-  }).catch(fail).then(function () { $('check').disabled = false; });
-};
-
-$('save').onclick = function () {
-  say(T.wait);
-  $('save').disabled = true;
-  call(entry('save')).then(function (r) {
-    KINDS.forEach(function (k) { $(k).value = ''; });
-    tab('add');
-    say(r.message);
-    scrollTo(0, 0);
-  }).catch(fail).then(function () { $('save').disabled = false; });
-};
-
-if (!tg.initData || API.indexOf('https://script.google.com/') !== 0) {
-  say('Open this from the Telegram bot. / ከቴሌግራም ቦቱ ይክፈቱ።');
-} else {
-  call({ action: 'start' }).then(function (r) {
-    // the owner uses the website
-    if (r.role !== 'employee') { location.replace('web.html'); return; }
-    T = TEXT[r.lang] || TEXT.en;
-    r.days.forEach(function (d) { $('date').add(new Option(d.label, d.value)); });
-    $('tabAdd').textContent = T.add;
-    $('tabReport').textContent = T.report;
-    $('dateLabel').textContent = T.date;
-    KINDS.forEach(function (k) { $('l_' + k).textContent = T[k]; });
-    $('check').textContent = T.check;
-    $('save').textContent = T.save;
-    $('backBtn').textContent = T.back;
-    show('app', true);
-    tab('add');
-  }).catch(fail);
-}
-</script>
+  <section id="v_posts" class="hide">
+    <div class="card">
+      <h2 data-t="newPost"></h2>
+      <label data-t="title"></label><input id="postTitle" maxlength="80">
+      <label data-t="text"></label><textarea id="postText" maxlength="1000"></textarea>
+      <label data-t="photo"></label><input id="postPhoto" type="file" accept="image/*">
+      <button id="publish" class="go wide" data-t="publish"></button>
+    </div>
+    <div class="card"><h2 data-t="myPosts"></h2><div id="myPosts"></div></div>
+  </section>
+  <footer>© Fana Stationery</footer>
+</main>
+<script src="config.js"></script>
+<script src="site.js"></script>
 </body>
 </html>
