@@ -59,6 +59,7 @@ function act(button, body, then) {
 function texts() {
   document.documentElement.lang = lang;
   [].forEach.call(document.querySelectorAll('[data-t]'), function (x) { x.textContent = T()[x.getAttribute('data-t')]; });
+  [].forEach.call(document.querySelectorAll('[data-p]'), function (x) { x.placeholder = T()[x.getAttribute('data-p')]; });
   $('langBtn').textContent = T().other;
   $('loginBtn').textContent = token ? '🚪 ' + T().logout : T().login;
   $('enter').textContent = T().login;
@@ -72,11 +73,12 @@ function texts() {
 function go(name) {
   view = name;
   say('');
-  ['home', 'login', 'dash', 'add', 'posts'].forEach(function (v) { show('v_' + v, v === name); });
-  var list = !token ? [] : role === 'employee' ? ['home', 'dash', 'add', 'posts'] : ['home', 'dash'];
+  ['home', 'login', 'dash', 'add', 'posts', 'edit', 'pay', 'fix', 'messages', 'more'].forEach(function (v) { show('v_' + v, v === name); });
+  var list = !token ? [] : role === 'employee' ? ['home', 'dash', 'add', 'pay', 'fix', 'messages', 'posts', 'more']
+    : ['home', 'dash', 'messages', 'more'];
   $('tabs').textContent = '';
   list.forEach(function (v) {
-    var b = el('button', T()[v === 'posts' ? 'post' : v], v === name ? 'on' : '');
+    var b = el('button', T()[v === 'posts' ? 'post' : v] + (v === 'messages' && data && data.unread ? ' (' + data.unread + ')' : ''), v === name ? 'on' : '');
     b.onclick = function () { go(v); };
     $('tabs').appendChild(b);
   });
@@ -84,7 +86,8 @@ function go(name) {
   if (name === 'home' || name === 'posts') loadPosts();
   if (name === 'dash' && data) draw();
   if (name === 'dash') load();
-  if (name === 'add') { show('form', true); show('preview', false); if (!data) load(); }
+  if (name === 'add') { show('form', true); show('preview', false); if (!data) load(); else quick(); }
+  if (open_[name]) open_[name]();
 }
 
 // ---------- Home page ----------
@@ -153,20 +156,18 @@ function smallPhoto(file) {
 function load() {
   var mine = ++ask;
   if (view === 'dash') say(T().wait);
-  call({ action: 'data', days: DAYS[period] }).then(function (r) {
+  var body = { action: 'data', days: DAYS[period] };
+  if (period < 0) { body.from = $('from').value; body.to = $('to').value; }
+  call(body).then(function (r) {
     if (mine !== ask) return;
     data = r;
     role = r.role;
-    say('');
+    say(r.testing && role === 'employee' && view === 'dash' ? T().testing : '');
     $('who').textContent = '👤 ' + r.name;
-    if (!$('date').options.length || $('date').getAttribute('data-lang') !== lang) {
-      var chosen = $('date').value;
-      $('date').textContent = '';
-      r.days.forEach(function (d) { $('date').add(new Option(d.label, d.value)); });
-      if (chosen) $('date').value = chosen;
-      $('date').setAttribute('data-lang', lang);
-    }
+    ['date', 'from', 'to', 'payFrom', 'payTo', 'oldDate', 'editDate'].forEach(function (id) { $(id).max = r.today; });
+    if (!$('date').value) $('date').value = r.today;
     if (view === 'dash') draw();
+    if (view === 'add') quick();
   }).catch(fail);
 }
 
@@ -223,6 +224,9 @@ function records() {
     .slice(0, 100).forEach(function (r) {
       var line = row(r.icon + ' ' + r.name + (r.qty ? ' × ' + r.qty : ''), r.date, r.amount === null ? '' : money(r.amount));
       if (role === 'employee') {
+        var e = el('button', '✏️');
+        e.onclick = function () { startEdit(r); };
+        line.appendChild(e);
         var b = el('button', '🗑');
         b.onclick = function () {
           if (!confirm(T().sure + ' ' + r.name)) return;
@@ -240,7 +244,7 @@ function draw() {
   $('periods').textContent = '';
   T().periods.forEach(function (label, i) {
     var b = el('button', label, i === period ? 'on' : '');
-    b.onclick = function () { period = i; draw(); load(); };
+    b.onclick = function () { period = i; if (data) draw(); load(); };
     $('periods').appendChild(b);
   });
   $('kpis').textContent = '';
@@ -273,7 +277,7 @@ function draw() {
 
 // ---------- Add record ----------
 function entry(action) {
-  return { action: action, rid: requestId, date: $('date').value, sale: $('sale').value, service: $('service').value,
+  return { action: action, rid: requestId, date: $('dateText').value.trim() || $('date').value, sale: $('sale').value, service: $('service').value,
     fayda: $('fayda_in').value, expense: $('expense_in').value };
 }
 
@@ -290,7 +294,9 @@ function leave() {
   token = ''; role = ''; data = null;
   store('t', ''); store('r', '');
   $('who').textContent = '';
-  $('date').textContent = '';
+  ['date', 'dateText', 'from', 'to', 'payFrom', 'payTo', 'payNumber', 'oldDate', 'msgText', 'price'].forEach(function (id) { $(id).value = ''; });
+  ['oldText', 'issues', 'chat', 'payInfo', 'editOld'].forEach(function (id) { $(id).textContent = ''; });
+  show('payBox', false);
   ['kpis', 'chart', 'top', 'money', 'records', 'periods'].forEach(function (id) { $(id).textContent = ''; });
   ['sale', 'service', 'fayda_in', 'expense_in', 'postTitle', 'postText', 'postPhoto'].forEach(function (id) { $(id).value = ''; });
   texts();
@@ -306,13 +312,7 @@ $('enter').onclick = function () {
   act('enter', { action: 'login', username: $('user').value, password: $('pass').value }, function (r) {
     enter(r.token, '');
     $('pass').value = '';
-    say(T().wait);
-    call({ action: 'data', days: DAYS[period] }).then(function (d) {
-      data = d;
-      enter(token, d.role);
-      $('who').textContent = '👤 ' + d.name;
-      go('dash');
-    }).catch(function (e) { go('home'); fail(e); });
+    signedIn();
   });
 };
 $('pass').onkeydown = function (e) { if (e.key === 'Enter') $('enter').onclick(); };
@@ -351,10 +351,43 @@ $('publish').onclick = function () {
   }).catch(fail).then(function () { $('publish').disabled = false; });
 };
 
-lang = store('lang') === 'en' ? 'en' : 'am';
-if (store('light')) document.body.classList.add('light');
-token = store('t');
-role = token ? store('r') : '';
-texts();
-go('home');
-if (token) load();
+function start() {
+  lang = store('lang') === 'en' ? 'en' : 'am';
+  if (store('light')) document.body.classList.add('light');
+  token = store('t');
+  role = token ? store('r') : '';
+  texts();
+  go('home');
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData) {
+    tg.ready();
+    tg.expand();
+    token = '';
+    call({ action: 'tg', initData: tg.initData }).then(function (r) {
+      if (!r.token) { texts(); return go('login'); }
+      lang = r.lang;
+      token = r.token;
+      signedIn();
+    }).catch(fail);
+  } else if (token) {
+    load();
+  }
+}
+
+// after a token arrives: get the role, then open the dashboard
+function signedIn() {
+  store('t', token);
+  say(T().wait);
+  call({ action: 'data', days: DAYS[period] }).then(function (d) {
+    data = d;
+    enter(token, d.role);
+    $('who').textContent = '👤 ' + d.name;
+    ['date', 'from', 'to', 'payFrom', 'payTo', 'oldDate', 'editDate'].forEach(function (id) { $(id).max = d.today; });
+    $('date').value = d.today;
+    go('dash');
+  }).catch(function (e) {
+    // the owner may still be waiting for the records: keep the login, show messages
+    if (token) { enter(token, 'owner'); go('home'); } else { go('home'); }
+    fail(e);
+  });
+}

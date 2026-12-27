@@ -4,19 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fana Stationery</title>
-<script>
-// the Telegram "App" button opens this address with ?api= : send it to the Mini App
-if (location.search.indexOf('api=') !== -1) location.replace('app.html' + location.search + location.hash);
-</script>
-<link rel="icon" href="logo.svg">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="icon" href="logo.jpg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="splash"><img src="logo.svg" alt=""><b>Fana Stationery</b></div>
-<div class="blob one"></div><div class="blob two"></div>
+<div id="splash"><img src="logo.jpg" alt=""><b>Fana Stationery</b></div>
 <main>
   <header>
-    <img src="logo.svg" alt="logo">
+    <img src="logo.jpg" alt="logo">
     <h1>Fana Stationery<small id="who"></small></h1>
     <button id="langBtn"></button>
     <button id="themeBtn" aria-label="theme">🌓</button>
@@ -26,13 +22,13 @@ if (location.search.indexOf('api=') !== -1) location.replace('app.html' + locati
   <div id="msg"></div>
 
   <section id="v_home">
-    <div class="hero"><h2 id="heroTitle"></h2><p id="heroText"></p></div>
+    <div class="hero"><img class="banner" src="logo.jpg" alt="ፋና Fana"><h2 id="heroTitle"></h2><p id="heroText"></p></div>
     <div class="posts" id="posts"></div>
   </section>
 
   <section id="v_login" class="hide">
     <div class="card" id="login">
-      <img src="logo.svg" alt="">
+      <img src="logo.jpg" alt="">
       <input id="user" autocapitalize="none" autocomplete="username">
       <input id="pass" type="password" autocomplete="current-password" style="margin-top:10px">
       <button id="enter" class="go wide"></button>
@@ -41,6 +37,7 @@ if (location.search.indexOf('api=') !== -1) location.replace('app.html' + locati
 
   <section id="v_dash" class="hide">
     <div class="chips" id="periods"></div>
+    <div class="card range"><input id="from" type="date"><input id="to" type="date"><button id="showRange" data-t="show"></button></div>
     <div class="kpis" id="kpis"></div>
     <div class="card">
       <h2 data-t="chart"></h2>
@@ -55,11 +52,12 @@ if (location.search.indexOf('api=') !== -1) location.replace('app.html' + locati
 
   <section id="v_add" class="hide">
     <div class="card" id="form">
-      <label data-t="date"></label><select id="date"></select>
-      <label data-t="sale"></label><textarea id="sale" placeholder="pen 2 60"></textarea>
-      <label data-t="service"></label><textarea id="service" placeholder="Copy 5 25"></textarea>
+      <label data-t="date"></label><input id="date" type="date">
+      <input id="dateText" data-p="typeDate" style="margin-top:8px">
+      <label data-t="sale"></label><div class="chips quick" id="q_sale"></div><textarea id="sale" placeholder="pen 2 60"></textarea><small id="s_sale"></small>
+      <label data-t="service"></label><div class="chips quick" id="q_service"></div><textarea id="service" placeholder="Copy 5 25"></textarea><small id="s_service"></small>
       <label data-t="fayda"></label><textarea id="fayda_in" placeholder="Nati 2"></textarea>
-      <label data-t="expenses"></label><textarea id="expense_in" placeholder="Transport 100"></textarea>
+      <label data-t="expenses"></label><div class="chips quick" id="q_expense"></div><textarea id="expense_in" placeholder="Transport 100"></textarea><small id="s_expense"></small>
       <button id="check" class="go wide" data-t="next"></button>
     </div>
     <div class="card hide" id="preview">
@@ -67,6 +65,58 @@ if (location.search.indexOf('api=') !== -1) location.replace('app.html' + locati
       <button id="save" class="go wide" data-t="save"></button>
       <button id="change" class="wide" data-t="change"></button>
     </div>
+  </section>
+
+  <section id="v_edit" class="hide">
+    <div class="card">
+      <h2 data-t="editTitle"></h2><pre id="editOld"></pre>
+      <label data-t="line"></label><input id="editLine">
+      <label data-t="newDate"></label><input id="editDate" type="date">
+      <button id="editSave" class="go wide" data-t="save"></button>
+      <button id="editBack" class="wide" data-t="change"></button>
+    </div>
+  </section>
+
+  <section id="v_pay" class="hide">
+    <div class="card">
+      <h2 data-t="payTitle"></h2>
+      <label data-t="fromDate"></label><input id="payFrom" type="date">
+      <label data-t="toDate"></label><input id="payTo" type="date">
+      <button id="payCheck" class="go wide" data-t="next"></button>
+    </div>
+    <div class="card hide" id="payBox">
+      <pre id="payInfo"></pre>
+      <div id="payForm">
+        <label data-t="paidBy"></label><select id="payMethod"><option>Bank</option><option>Telebirr</option><option>Cash</option></select>
+        <div id="bankBox"><label data-t="bankName"></label><input id="payBank" list="banks"><datalist id="banks"><option>CBE</option><option>Awash</option><option>Dashen</option><option>Abyssinia</option></datalist></div>
+        <div id="numberBox"><label data-t="number"></label><input id="payNumber" autocapitalize="characters"></div>
+        <button id="paySave" class="go wide" data-t="save"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="v_fix" class="hide">
+    <div class="card"><h2 data-t="fixTitle"></h2><div id="issues"></div></div>
+    <div class="card">
+      <h2 data-t="oldTitle"></h2>
+      <input id="oldDate" type="date">
+      <button id="oldShow" class="wide" data-t="show"></button>
+      <pre id="oldText"></pre>
+    </div>
+  </section>
+
+  <section id="v_messages" class="hide">
+    <div class="card"><textarea id="msgText" data-p="write"></textarea><button id="msgSend" class="go wide" data-t="send"></button></div>
+    <div id="chat"></div>
+  </section>
+
+  <section id="v_more" class="hide">
+    <div class="card" id="priceCard"><h2 data-t="price"></h2><input id="price" type="number" min="0" inputmode="decimal"><button id="priceSave" class="go wide" data-t="save"></button></div>
+    <div class="card" id="toolCard">
+      <button id="backup" class="wide" data-t="backup"></button>
+      <button id="publishData" class="go wide" data-t="confirmOwner"></button>
+    </div>
+    <div class="card"><p data-t="botOnly"></p></div>
   </section>
 
   <section id="v_posts" class="hide">
@@ -83,5 +133,6 @@ if (location.search.indexOf('api=') !== -1) location.replace('app.html' + locati
 </main>
 <script src="config.js"></script>
 <script src="site.js"></script>
+<script src="tools.js"></script>
 </body>
 </html>
